@@ -58,6 +58,7 @@ dependencies:
   - name: methods/destvi
   - name: methods/nmfreg
   - name: methods/nnls
+  - name: methods/platform_nb_deconv
   - name: methods/rctd
   - name: methods/seurat
   - name: methods/stereoscope

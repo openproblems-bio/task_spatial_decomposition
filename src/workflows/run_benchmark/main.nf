@@ -19,6 +19,7 @@ workflow run_wf {
     destvi,
     nmfreg,
     nnls,
+    platform_nb_deconv,
     rctd,
     seurat,
     stereoscope,

@@ -1,0 +1,72 @@
+__merge__: ../../api/comp_method.yaml
+
+name: platform_nb_deconv
+label: PlatformNB-Deconv
+summary: "Thinning-invariant cumulant-scaled Negative-Binomial EM spatial deconvolution with Empirical-Bayes platform-effect debiasing and dual-granularity sub-cluster refinement."
+description: |
+  PlatformNB-Deconv is a pure-Python spatial transcriptomics cell-type deconvolution method
+  designed to achieve high accuracy (`r2` and `jsd`) across both same-platform and cross-platform
+  references in seconds on CPU:
+  1. **Cell-Size-Preserving Raw UMI Signatures & Empirical Within-Type Dispersion**: Computes exact
+     per-cell-type expected UMI counts `mu_{k,g}` (preserving cell-size mRNA scaling so weights map
+     directly to cell-count proportions) alongside empirical within-type overdispersion `alpha_cell_g`.
+  2. **Thinning-Invariant Cumulant Spot-Level Overdispersion Scaling**: Exploits exact cumulant
+     additivity for aggregates of independent cells under binomial capture thinning
+     (`alpha_spot_g = alpha_cell_g / max(N_eff, 10)`), producing Fisher-information-optimal
+     inverse-variance weights that avoid NNLS housekeeping-gene domination while staying sharp
+     on thinned spatial spots.
+  3. **Alternating Negative-Binomial Multiplicative EM + Adaptive EB Platform Debiasing**: Jointly
+     solves for spot abundances `W >= 0` and gene-specific capture efficiency multipliers
+     `exp(gamma_g)` via vectorized float32 BLAS SGEMM updates with Empirical-Bayes shrinkage
+     calibrated from observed bulk log-ratio excess variance.
+  4. **Adaptive Dual-Granularity Sub-Cluster Refinement**: On complex multi-type atlases
+     (`K >= 10`, `n_ref >= 2,000`), blends clean parent-type NB estimates with 2-state intra-type
+     sub-cluster NB estimates to capture transcriptional state heterogeneity within abundant types.
+
+info:
+  preferred_normalization: counts
+
+references:
+  bibtex: |
+    @misc{zhang2026platformnbdeconv,
+      author = {Zhang, Zhiwen},
+      title = {PlatformNB-Deconv: Cumulant-Scaled Negative-Binomial and Empirical-Bayes Platform-Debiased Spatial Deconvolution},
+      year = {2026},
+      url = {https://github.com/zzhiwen168/sc-openbench}
+    }
+
+links:
+  documentation: https://github.com/zzhiwen168/sc-openbench
+  repository: https://github.com/zzhiwen168/sc-openbench
+
+arguments:
+  - name: "--max_genes"
+    type: integer
+    default: 3000
+    description: "Maximum number of informative genes selected for deconvolution."
+  - name: "--n_outer_iters"
+    type: integer
+    default: 5
+    description: "Number of outer alternating platform-effect debiasing iterations."
+  - name: "--n_inner_iters"
+    type: integer
+    default: 35
+    description: "Number of inner NB Fisher-scoring multiplicative EM updates per outer pass."
+  - name: "--seed"
+    type: integer
+    default: 0
+    description: "Random seed for deterministic sub-cluster initialization."
+
+resources:
+  - type: python_script
+    path: script.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [midtime, midmem, midcpu]
